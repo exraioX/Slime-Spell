@@ -70,6 +70,12 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_ajustar_camera)
 	_ajustar_camera()
 
+	# Vídeo (OGV) não é confiável no export Web; esconde para evitar erro/tela preta.
+	var video_esteira: VideoStreamPlayer = get_node_or_null("Esteira/VideoStreamPlayer") as VideoStreamPlayer
+	if video_esteira != null and OS.has_feature("web"):
+		video_esteira.stop()
+		video_esteira.visible = false
+
 	if musica_fundo != null:
 		_player_musica = AudioStreamPlayer.new()
 		_player_musica.stream = musica_fundo
