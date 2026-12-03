@@ -5,6 +5,7 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ivjp3"]
 
 [node name="material_reciclavel" type="Area2D" unique_id=1693267071]
+z_index = -1
 script = ExtResource("1_tdgsi")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=938178321]
