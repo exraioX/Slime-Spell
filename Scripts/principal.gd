@@ -1,19 +1,30 @@
 ﻿extends Node2D
 
 @export var tempo_fade_musica_menu: float = 1.2
+@export_file("*.tscn") var cena_menu: String = "res://Cenas/menu_principal.tscn"
+@export_group("Cutscene Final")
+@export var musica_cutscene_final: AudioStream
+@export_range(-40.0, 6.0) var volume_musica_cutscene_final_db: float = -6.0
+@export var delay_musica_cutscene_final: float = 1.5
+@export var tempo_espera_tela_fim: float = 4.0
 
 var _lixo_slow_configurado: bool = false
 var _sequencia_final_iniciada: bool = false
+var _posicao_spawn_spell: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
-	# Abaixa o volume da música do menu suavemente até parar assim que a fase começa
+	# Abaixa o volume da musica do menu suavemente ate parar assim que a fase comeca
 	MusicaMenu.parar_com_fade(tempo_fade_musica_menu)
-	# Toca a música de fundo do principal
+	# Toca a musica de fundo do principal
 	var sons: Node = get_node_or_null("Sons")
 	if sons != null and sons.has_method("tocar"):
 		var faixa: AudioStream = sons.get("som_mundo")
 		if faixa != null:
 			sons.tocar(faixa)
+
+	var spell_node: Node2D = get_node_or_null("spell") as Node2D
+	if spell_node != null:
+		_posicao_spawn_spell = spell_node.global_position
 
 	_configurar_lixo_slow()
 
@@ -106,36 +117,58 @@ func iniciar_sequencia_final() -> void:
 
 	# Desabilita o movimento do jogador
 	spell_node.em_cutscene = true
+	spell_node.velocity = Vector2.ZERO
 
-	# Esconde os lixos do mapa
+	# Esconde os lixos e o mano da pixacao do mapa
 	var mapa_node: Node = get_node_or_null("mapa")
 	if mapa_node != null:
-		for n in mapa_node.find_children("*Lixo*", "", true):
-			if n is CanvasItem:
-				(n as CanvasItem).visible = false
-		for n in mapa_node.find_children("*gosma*", "", true):
-			if n is CanvasItem:
-				(n as CanvasItem).visible = false
+		for padrao in ["*Lixo*", "*lixo*", "*gosma*", "*Gosma*", "*pixacao*", "*pichacao*", "*Pixacao*", "*Pichacao*", "*mano*pix*", "*Mano*Pix*", "*pixa*", "*Pixa*"]:
+			for n in mapa_node.find_children(padrao, "", true, false):
+				if n is CanvasItem:
+					(n as CanvasItem).visible = false
+				for ap in n.find_children("*", "AudioStreamPlayer2D", true, false):
+					ap.stop()
+				for ap in n.find_children("*", "AudioStreamPlayer", true, false):
+					ap.stop()
+				if n is AudioStreamPlayer2D or n is AudioStreamPlayer:
+					n.stop()
+		# fallback: varre por nomes que contenham lixo/gosma/pixa
+		_esconder_nos_por_nome(mapa_node, ["lixo", "gosma", "pixa", "pichac", "grafit", "mano"])
 
 	var posicao_spell: Vector2 = spell_node.global_position
+	var posicao_inicio: Vector2 = _posicao_spawn_spell
+	if posicao_inicio == Vector2.ZERO:
+		posicao_inicio = posicao_spell
 
-	# Cria uma câmera temporária e a torna a câmera atual
+	# Cria uma camera temporaria com o mesmo zoom da camera do spell
 	var camera_final: Camera2D = Camera2D.new()
 	camera_final.name = "CameraFinal"
 	camera_final.position_smoothing_enabled = false
+	var cam_spell: Camera2D = spell_node.get_node_or_null("Camera2D") as Camera2D
+	if cam_spell != null:
+		camera_final.zoom = cam_spell.zoom
 	add_child(camera_final)
-	camera_final.global_position = Vector2(-1500.0, posicao_spell.y)
+	camera_final.global_position = posicao_inicio
 	camera_final.make_current()
 
-	# Voa da esquerda do mapa até o spell
+	# Musica da cutscene (opcional - configure no Inspector)
+	if musica_cutscene_final != null:
+		if delay_musica_cutscene_final > 0.0:
+			await get_tree().create_timer(delay_musica_cutscene_final).timeout
+		_tocar_musica_cutscene_final()
+
+	# Pan da posicao de spawn ate a barraca (onde o spell esta)
 	var tween_camera: Tween = create_tween()
 	tween_camera.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween_camera.tween_property(camera_final, "global_position", posicao_spell, 4.0)
 	await tween_camera.finished
 
+	await get_tree().create_timer(0.8).timeout
+
 	# Tela preta com fade + texto final
 	var canvas_final: CanvasLayer = CanvasLayer.new()
 	canvas_final.name = "CanvasFinal"
+	canvas_final.layer = 100
 	add_child(canvas_final)
 
 	var fundo_preto: ColorRect = ColorRect.new()
@@ -151,13 +184,53 @@ func iniciar_sequencia_final() -> void:
 	texto_final.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texto_final.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	texto_final.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	texto_final.offset_left = 48.0
+	texto_final.offset_right = -48.0
+	texto_final.offset_top = 48.0
+	texto_final.offset_bottom = -48.0
+	texto_final.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texto_final.add_theme_font_size_override("font_size", 48)
 	texto_final.add_theme_color_override("font_color", Color.WHITE)
+	texto_final.modulate.a = 0.0
 	canvas_final.add_child(texto_final)
 
 	var tween_fade: Tween = create_tween()
-	tween_fade.tween_property(fundo_preto, "color:a", 1.0, 1.0)
+	tween_fade.set_parallel(true)
+	tween_fade.tween_property(fundo_preto, "color:a", 1.0, 1.2)
+	tween_fade.tween_property(texto_final, "modulate:a", 1.0, 1.2)
 	await tween_fade.finished
 
-	# Mantém a tela preta
-	fundo_preto.color = Color.BLACK
+	await get_tree().create_timer(maxf(0.5, tempo_espera_tela_fim)).timeout
+
+	if cena_menu != "" and ResourceLoader.exists(cena_menu):
+		await Jogo.trocar_cena(cena_menu, false)
+	else:
+		push_warning("Cena de menu nao configurada: %s" % cena_menu)
+
+
+func _esconder_nos_por_nome(no: Node, padroes: Array[String]) -> void:
+	var nome_lower: String = str(no.name).to_lower()
+	for p in padroes:
+		if nome_lower.contains(p):
+			if no is CanvasItem:
+				(no as CanvasItem).visible = false
+			if no is AudioStreamPlayer or no is AudioStreamPlayer2D or no is AudioStreamPlayer3D:
+				no.stop()
+			# tamb?m para ?udio dentro do n? escondido
+			for c in no.find_children("*", "AudioStreamPlayer2D", true, false):
+				c.stop()
+			for c in no.find_children("*", "AudioStreamPlayer", true, false):
+				c.stop()
+			break
+	for filho in no.get_children():
+		_esconder_nos_por_nome(filho, padroes)
+
+
+func _tocar_musica_cutscene_final() -> void:
+	var player := AudioStreamPlayer.new()
+	player.name = "MusicaCutsceneFinal"
+	player.stream = musica_cutscene_final
+	player.volume_db = volume_musica_cutscene_final_db
+	player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(player)
+	player.play()

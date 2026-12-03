@@ -60,8 +60,10 @@ z_index = -1
 position = Vector2(-7, 192)
 
 [node name="Lixeiras" type="Node2D" parent="." unique_id=1412968568]
+position = Vector2(20, 132.22682)
 
 [node name="lixeira-Plastico" type="Area2D" parent="Lixeiras" unique_id=1127876181]
+position = Vector2(0, -120)
 script = ExtResource("3_3hjfx")
 
 [node name="1000077781" type="Sprite2D" parent="Lixeiras/lixeira-Plastico" unique_id=773214410]
@@ -76,6 +78,7 @@ scale = Vector2(18.43326, 9.153193)
 shape = SubResource("RectangleShape2D_wt1gu")
 
 [node name="lixeira-Papel" type="Area2D" parent="Lixeiras" unique_id=1455770195]
+position = Vector2(0, -120)
 script = ExtResource("3_3hjfx")
 
 [node name="1000077787" type="Sprite2D" parent="Lixeiras/lixeira-Papel" unique_id=57577630]
@@ -90,6 +93,7 @@ scale = Vector2(24.446993, 11.949838)
 shape = SubResource("RectangleShape2D_ivjp3")
 
 [node name="lixeira-Metal" type="Area2D" parent="Lixeiras" unique_id=1558492783]
+position = Vector2(0, -120)
 script = ExtResource("3_3hjfx")
 
 [node name="1000077788" type="Sprite2D" parent="Lixeiras/lixeira-Metal" unique_id=1542614323]
@@ -105,6 +109,7 @@ scale = Vector2(22.539246, 12.701562)
 shape = SubResource("RectangleShape2D_uyloi")
 
 [node name="lixeira-Vidro" type="Area2D" parent="Lixeiras" unique_id=1825791250]
+position = Vector2(0, -120)
 script = ExtResource("3_3hjfx")
 
 [node name="1000077786" type="Sprite2D" parent="Lixeiras/lixeira-Vidro" unique_id=707082530]
@@ -159,32 +164,37 @@ color = Color(0.2627451, 0.29411766, 0.3254902, 1)
 [node name="HUD" type="CanvasLayer" parent="." unique_id=990631509]
 
 [node name="LabelPedidos" type="Label" parent="HUD" unique_id=2123835836]
-offset_left = 1326.0
-offset_top = 649.0
-offset_right = 1366.0
-offset_bottom = 700.0
-scale = Vector2(1, 1.1192888)
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -560.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 320.0
+grow_horizontal = 0
 theme_override_fonts/font = ExtResource("11_aevri")
 theme_override_font_sizes/font_size = 40
-metadata/_edit_use_anchors_ = true
+horizontal_alignment = 2
+autowrap_mode = 2
 
 [node name="LabelTempo" type="Label" parent="HUD" unique_id=1514654028]
-offset_left = 1122.0
-offset_top = 39.999996
-offset_right = 1162.0
-offset_bottom = 91.0
-scale = Vector2(1, 1.1192888)
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 760.0
+offset_bottom = 80.0
 theme_override_fonts/font = ExtResource("11_aevri")
 theme_override_font_sizes/font_size = 40
-metadata/_edit_use_anchors_ = true
+autowrap_mode = 2
 
 [node name="InventarioVisual" type="HBoxContainer" parent="HUD" unique_id=1781720842]
-anchors_preset = 14
-anchor_top = 0.5
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 0.5
+offset_left = 24.0
+offset_top = 88.0
+offset_right = -24.0
+offset_bottom = 152.0
 grow_horizontal = 2
-grow_vertical = 2
+theme_override_constants/separation = 16
 
 [node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=2080514681]
 collision_layer = 4

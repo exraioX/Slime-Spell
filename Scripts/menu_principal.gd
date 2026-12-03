@@ -9,8 +9,15 @@ extends CanvasLayer
 @export var textura_config_hover: Texture2D
 @export var textura_continuar_hover: Texture2D
 
+@export_group("Layout")
+@export var resolucao_design: Vector2 = Vector2(1280, 720)
+# Região (em coordenadas da arte) que nunca pode sair da tela: botões do menu.
+@export var area_conteudo_menu: Rect2 = Rect2(70, 420, 380, 300)
+
 @onready var tela_loading: CanvasLayer = $TelaLoading
 @onready var latinha: Sprite2D = $TelaLoading/Latinha
+@onready var loading_fundo: ColorRect = $TelaLoading/ColorRect
+@onready var camera_menu: Camera2D = $Camera2D
 @onready var sprite_play: Sprite2D = $Areaplay/play
 @onready var sprite_config: Sprite2D = $Areaconfig/config
 @onready var sprite_continuar: Sprite2D = $Areacontinuar/continuar
@@ -34,6 +41,10 @@ var _scale_continuar_normal: Vector2 = Vector2.ONE
 
 func _ready() -> void:
 	tela_loading.visible = false
+	_ajustar_camera_menu()
+	_ajustar_tela_loading()
+	if not get_viewport().size_changed.is_connected(_ao_redimensionar):
+		get_viewport().size_changed.connect(_ao_redimensionar)
 	# Inicia a música global assim que o menu abre
 	MusicaMenu.tocar_musica(musica_tema)
 	_tex_play_normal = sprite_play.texture
@@ -53,6 +64,52 @@ func _ready() -> void:
 	area_continuar.mouse_entered.connect(func(): _set_hover(sprite_continuar, textura_continuar_hover))
 	area_continuar.mouse_exited.connect(func(): _set_normal(sprite_continuar, _tex_continuar_normal, _regiao_continuar))
 
+
+func _ao_redimensionar() -> void:
+	_ajustar_camera_menu()
+	_ajustar_tela_loading()
+
+func _ajustar_camera_menu() -> void:
+	if camera_menu == null:
+		return
+	var tela: Vector2 = get_viewport().get_visible_rect().size
+	if tela.x <= 0.0 or tela.y <= 0.0 or resolucao_design.x <= 0.0 or resolucao_design.y <= 0.0:
+		return
+	# "Cover": a arte 1280x720 preenche a tela inteira em qualquer proporção,
+	# mantendo o mesmo enquadramento central (sem faixa sobrando embaixo).
+	var zoom: float = maxf(tela.x / resolucao_design.x, tela.y / resolucao_design.y)
+	var meio: Vector2 = tela / (2.0 * zoom)
+	var centro: Vector2 = resolucao_design * 0.5
+	centro.x = _centro_eixo(centro.x, area_conteudo_menu.position.x, area_conteudo_menu.end.x, 0.0, resolucao_design.x, meio.x)
+	centro.y = _centro_eixo(centro.y, area_conteudo_menu.position.y, area_conteudo_menu.end.y, 0.0, resolucao_design.y, meio.y)
+	camera_menu.anchor_mode = Camera2D.ANCHOR_MODE_DRAG_CENTER
+	camera_menu.zoom = Vector2(zoom, zoom)
+	camera_menu.position = centro
+	camera_menu.make_current()
+
+func _centro_eixo(preferido: float, ui_ini: float, ui_fim: float, arte_ini: float, arte_fim: float, meio: float) -> float:
+	# Primeiro garante que a área de conteúdo apareça; depois mantém a câmera
+	# dentro da arte para não revelar faixas pretas.
+	var min_ui: float = ui_fim - meio
+	var max_ui: float = ui_ini + meio
+	var alvo: float = preferido
+	if min_ui <= max_ui:
+		alvo = clampf(alvo, min_ui, max_ui)
+	else:
+		alvo = (ui_ini + ui_fim) * 0.5
+	return clampf(alvo, arte_ini + meio, arte_fim - meio)
+
+func _ajustar_tela_loading() -> void:
+	var tela: Vector2 = get_viewport().get_visible_rect().size
+	if loading_fundo != null:
+		loading_fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		loading_fundo.scale = Vector2.ONE
+		loading_fundo.position = Vector2.ZERO
+	if latinha != null and tela.y > 0.0:
+		# Mantém o mesmo tamanho e canto relativo que o carregamento tinha em 1080p.
+		var escala: float = 0.08 * 1.5 * (tela.y / 1080.0)
+		latinha.scale = Vector2(escala, escala)
+		latinha.position = Vector2(tela.x * 0.94, tela.y * 0.843)
 
 func _set_hover(sprite: Sprite2D, tex: Texture2D) -> void:
 	if tex == null:
@@ -86,6 +143,7 @@ func _process(delta: float) -> void:
 
 func _iniciar_transicao(caminho: String) -> void:
 	tela_loading.visible = true
+	_ajustar_tela_loading()
 	var tween := create_tween().set_parallel(true)
 	for filho in tela_loading.get_children():
 		if filho is CanvasItem:
@@ -100,22 +158,31 @@ func _iniciar_transicao(caminho: String) -> void:
 
 	await Jogo.trocar_cena(caminho, false)
 
+func _evento_pressionado(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		return true
+	if event is InputEventScreenTouch and event.pressed:
+		return true
+	return false
+
+
 func _on_areaplay_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
-	if not ja_clicou and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if not ja_clicou and _evento_pressionado(event):
 		ja_clicou = true
 
-		# Fica branco por 0.2s antes de carregar
-		_set_normal(sprite_play, _tex_play_normal, _regiao_play)
+		# Feedback do clique/toque (no celular não existe hover).
+		_set_hover(sprite_play, textura_play_hover)
 		await get_tree().create_timer(0.2).timeout
 
 		Jogo.iniciar_novo_jogo()
 		await _iniciar_transicao(cena_cutscene_inicial)
 
 func _on_areacontinuar_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
-	if not ja_clicou and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if not ja_clicou and _evento_pressionado(event):
 		ja_clicou = true
 
-		_set_normal(sprite_continuar, _tex_continuar_normal, _regiao_continuar)
+		# Feedback do clique/toque (no celular não existe hover).
+		_set_hover(sprite_continuar, textura_continuar_hover)
 		await get_tree().create_timer(0.2).timeout
 
 		var cena_destino := cena_principal
@@ -127,6 +194,8 @@ func _on_areacontinuar_input_event(_viewport: Node, event: InputEvent, _shape_id
 		await _iniciar_transicao(cena_destino)
 
 func _on_areaconfig_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_set_normal(sprite_config, _tex_config_normal, _regiao_config)
+	if _evento_pressionado(event):
+		# Feedback do clique/toque (no celular não existe hover).
+		_set_hover(sprite_config, textura_config_hover)
 		await get_tree().create_timer(0.2).timeout
+		_set_normal(sprite_config, _tex_config_normal, _regiao_config)

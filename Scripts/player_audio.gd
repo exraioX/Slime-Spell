@@ -19,7 +19,8 @@ func _process(_delta: float) -> void:
 		return
 
 	var direction = Input.get_axis("ui_left", "ui_right")
-	var is_running = Input.is_key_pressed(KEY_SHIFT) and player.is_on_floor()
+	# "correr" é opcional: só é usado se a ação existir no Input Map.
+	var is_running = InputMap.has_action("correr") and Input.is_action_pressed("correr") and player.is_on_floor()
 	
 	if player.is_on_floor():
 		if estava_no_ar:

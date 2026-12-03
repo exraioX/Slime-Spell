@@ -11,9 +11,18 @@ extends Node2D
 @export var som_erro: AudioStream
 @export_range(-40.0, 6.0) var volume_som_db: float = 0.0
 
+@export_group("Tutorial")
+@export_multiline var texto_tutorial: String = "Separe os materiais recicláveis na lixeira correta.\nUse ESPAÇO para pegar o lixo e para colocar na lixeira certa.\nAtenção ao pedido na tela!"
+@export_multiline var texto_tutorial_toque: String = "Separe os materiais recicláveis na lixeira correta.\nToque no botão E para pegar o lixo e para colocar na lixeira certa.\nAtenção ao pedido na tela!"
+@export var imagem_tutorial: Texture2D
+
 @export_group("Regras das Fases")
 @export var total_fases: int = 3
 @export var pedidos_por_fase: int = 3
+
+@export_group("Câmera (tela travada)")
+@export var largura_referencia: float = 1920.0
+@export var altura_referencia: float = 1080.0
 
 @onready var spell: CharacterBody2D = $spell
 @onready var ponto_spawn: Marker2D = $PontoSpawnEsteira
@@ -21,6 +30,8 @@ extends Node2D
 @onready var label_pedidos: Label = $HUD/LabelPedidos
 @onready var label_tempo: Label = $HUD/LabelTempo
 @onready var box_inventario: HBoxContainer = $HUD/InventarioVisual
+@onready var camera: Camera2D = $Camera2D
+@onready var no_lixeiras: Node2D = $Lixeiras
 
 const PASTA_BASE: String = "res://lixos/lixos-minigame/"
 const NOMES_BONITOS: Dictionary = {
@@ -54,6 +65,11 @@ func _ready() -> void:
 	_carregar_texturas_das_pastas()
 	_conectar_todas_lixeiras()
 
+	_garantir_fundo_preto()
+	if not get_viewport().size_changed.is_connected(_ajustar_camera):
+		get_viewport().size_changed.connect(_ajustar_camera)
+	_ajustar_camera()
+
 	if musica_fundo != null:
 		_player_musica = AudioStreamPlayer.new()
 		_player_musica.stream = musica_fundo
@@ -70,7 +86,7 @@ func _ready() -> void:
 		spell.inventario_atualizado.connect(_atualizar_hud_inventario)
 
 	timer_spawn.timeout.connect(_gerar_material)
-	_iniciar_fase(1)
+	_mostrar_tutorial()
 
 func _repetir_musica_fundo() -> void:
 	if _player_musica != null and _player_musica.stream != null:
@@ -144,17 +160,41 @@ func _sortear_novo_pedido() -> void:
 
 func _carregar_texturas_das_pastas() -> void:
 	for categoria in _banco_texturas.keys():
-		var caminho_pasta: String = PASTA_BASE + categoria
-		var dir := DirAccess.open(caminho_pasta)
-		if dir != null:
-			dir.list_dir_begin()
-			var arquivo: String = dir.get_next()
-			while arquivo != "":
-				if not dir.current_is_dir() and not arquivo.ends_with(".import"):
-					var tex = load(caminho_pasta + "/" + arquivo)
-					if tex is Texture2D:
-						_banco_texturas[categoria].append(tex)
-				arquivo = dir.get_next()
+		var caminho_pasta: String = PASTA_BASE + str(categoria)
+		var arquivos: PackedStringArray = PackedStringArray()
+
+		# Em export (web), DirAccess pode não listar como no editor.
+		if ResourceLoader.has_method("list_directory"):
+			arquivos = ResourceLoader.list_directory(caminho_pasta)
+		if arquivos.is_empty():
+			var dir := DirAccess.open(caminho_pasta)
+			if dir != null:
+				dir.list_dir_begin()
+				var arquivo: String = dir.get_next()
+				while arquivo != "":
+					if not dir.current_is_dir():
+						arquivos.append(arquivo)
+					arquivo = dir.get_next()
+				dir.list_dir_end()
+
+		for arquivo in arquivos:
+			if arquivo == "" or arquivo.ends_with(".import") or arquivo.ends_with(".remap"):
+				continue
+			var nome: String = arquivo.get_file()
+			# Pula diretórios (list_directory pode incluir com /)
+			if nome.is_empty():
+				continue
+			var caminho: String = caminho_pasta.path_join(nome)
+			if not ResourceLoader.exists(caminho):
+				# Tenta sem extensão original se for recurso importado
+				var base: String = caminho.get_basename()
+				if ResourceLoader.exists(base):
+					caminho = base
+				else:
+					continue
+			var tex = ResourceLoader.load(caminho)
+			if tex is Texture2D and not _banco_texturas[categoria].has(tex):
+				_banco_texturas[categoria].append(tex)
 
 func _gerar_material() -> void:
 	if jogo_finalizado or pausado_entre_fases or cena_material == null:
@@ -224,7 +264,7 @@ func _aplicar_melhoria() -> void:
 func _mostrar_melhoria(texto: String) -> void:
 	var label := Label.new()
 	label.text = texto
-	label.add_theme_font_size_override("font_size", 28)
+	label.add_theme_font_size_override("font_size", 30)
 	label.modulate = Color(0.2, 1.0, 0.2, 1.0)
 	label.position = Vector2(get_viewport_rect().size.x / 2.0 - 80.0, get_viewport_rect().size.y / 2.0 - 40.0)
 	add_child(label)
@@ -297,7 +337,7 @@ func _atualizar_hud_inventario(inventario_atual: Dictionary) -> void:
 
 		var texto_qtd := Label.new()
 		texto_qtd.text = "%s x%d" % [NOMES_BONITOS.get(tipo, tipo), qtd]
-		texto_qtd.add_theme_font_size_override("font_size", 22)
+		texto_qtd.add_theme_font_size_override("font_size", 28)
 
 		slot.add_child(icone)
 		slot.add_child(texto_qtd)
@@ -317,3 +357,158 @@ func _atualizar_hud_pedidos() -> void:
 		var falta: int = pedidos_restantes[cat]
 		linhas.append("- %s: faltam %d" % [nome_exibicao, falta] if falta > 0 else "- %s: OK!" % nome_exibicao)
 	label_pedidos.text = "\n".join(linhas)
+
+
+var _tutorial_ativo: bool = false
+var _camada_tutorial: CanvasLayer
+
+func _mostrar_tutorial() -> void:
+	if texto_tutorial.strip_edges().is_empty() and imagem_tutorial == null:
+		_iniciar_fase(1)
+		return
+	_tutorial_ativo = true
+	pausado_entre_fases = true
+	timer_spawn.stop()
+	_camada_tutorial = CanvasLayer.new()
+	_camada_tutorial.name = "CamadaTutorial"
+	_camada_tutorial.layer = 200
+	add_child(_camada_tutorial)
+
+	var overlay := ColorRect.new()
+	overlay.color = Color(0.0, 0.0, 0.0, 0.72)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_camada_tutorial.add_child(overlay)
+
+	var painel := PanelContainer.new()
+	painel.anchor_left = 0.5
+	painel.anchor_right = 0.5
+	painel.anchor_top = 0.5
+	painel.anchor_bottom = 0.5
+	painel.offset_left = -420
+	painel.offset_right = 420
+	painel.offset_top = -260
+	painel.offset_bottom = 260
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0.12, 0.12, 0.14, 0.96)
+	estilo.border_color = Color(1, 1, 1, 0.2)
+	estilo.set_border_width_all(2)
+	estilo.set_corner_radius_all(12)
+	estilo.set_content_margin_all(24)
+	painel.add_theme_stylebox_override("panel", estilo)
+	_camada_tutorial.add_child(painel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 16)
+	painel.add_child(vbox)
+
+	var titulo := Label.new()
+	titulo.text = "COMO JOGAR"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 36)
+	titulo.add_theme_color_override("font_color", Color.WHITE)
+	vbox.add_child(titulo)
+
+	if imagem_tutorial != null:
+		var img := TextureRect.new()
+		img.texture = imagem_tutorial
+		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		img.custom_minimum_size = Vector2(0, 220)
+		img.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		vbox.add_child(img)
+
+	var lbl := Label.new()
+	lbl.text = texto_tutorial_toque if _em_dispositivo_de_toque() else texto_tutorial
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_size_override("font_size", 28)
+	lbl.add_theme_color_override("font_color", Color.WHITE)
+	vbox.add_child(lbl)
+
+	var dica := Label.new()
+	dica.text = "Toque na tela para começar" if _em_dispositivo_de_toque() else "Clique ou pressione ENTER para começar"
+	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dica.add_theme_font_size_override("font_size", 26)
+	dica.add_theme_color_override("font_color", Color(0.9, 0.9, 0.6, 1))
+	vbox.add_child(dica)
+
+	overlay.gui_input.connect(_on_tutorial_input)
+
+
+func _em_dispositivo_de_toque() -> bool:
+	if OS.get_environment("FORCAR_CONTROLES") == "1":
+		return true
+	return (
+		DisplayServer.is_touchscreen_available()
+		or OS.has_feature("mobile")
+		or OS.has_feature("android")
+		or OS.has_feature("ios")
+	)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _tutorial_ativo:
+		return
+	var fechar := false
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.is_action_pressed("ui_accept"):
+			fechar = true
+	if event is InputEventAction and event.pressed and event.action == "ui_accept":
+		fechar = true
+	if event is InputEventScreenTouch and event.pressed:
+		fechar = true
+	if fechar:
+		_fechar_tutorial()
+		get_viewport().set_input_as_handled()
+
+
+func _on_tutorial_input(event: InputEvent) -> void:
+	if not _tutorial_ativo:
+		return
+	if event is InputEventMouseButton and event.pressed:
+		_fechar_tutorial()
+	elif event is InputEventScreenTouch and event.pressed:
+		_fechar_tutorial()
+
+
+func _fechar_tutorial() -> void:
+	if not _tutorial_ativo:
+		return
+	_tutorial_ativo = false
+	if is_instance_valid(_camada_tutorial):
+		_camada_tutorial.queue_free()
+	pausado_entre_fases = false
+	_iniciar_fase(1)
+
+
+func _ajustar_camera() -> void:
+	if camera == null:
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		return
+
+	# Tela travada: mesma área visível em todos os dispositivos (letterbox/pillarbox).
+	var fator: float = minf(vp.x / largura_referencia, vp.y / altura_referencia)
+	var zoom_novo := Vector2(fator * 0.95, fator * 0.8)
+	camera.zoom = zoom_novo
+
+	var centro_x: float = 968.0 * scale.x + global_position.x
+	var centro_y: float = 590.0 * scale.y + global_position.y
+	camera.global_position = Vector2(centro_x, centro_y)
+
+
+func _garantir_fundo_preto() -> void:
+	if get_node_or_null("FundoPretoBarras") != null:
+		return
+	var camada := CanvasLayer.new()
+	camada.name = "FundoPretoBarras"
+	camada.layer = -10
+	add_child(camada)
+	var fundo := ColorRect.new()
+	fundo.name = "Fundo"
+	fundo.color = Color.BLACK
+	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	camada.add_child(fundo)

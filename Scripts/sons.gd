@@ -18,6 +18,7 @@ var _player_musica: AudioStreamPlayer
 var _player_clique: AudioStreamPlayer
 var _player_musica_mundo_extra: AudioStreamPlayer
 var _faixa_atual: AudioStream = null
+var _ultimo_clique_ms: int = -1000
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -44,9 +45,18 @@ func _ready() -> void:
 	add_child(_player_clique)
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if _player_clique.stream != null:
-			_player_clique.play()
+	var clique: bool = (
+		(event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
+		or (event is InputEventScreenTouch and event.pressed)
+	)
+	if not clique or _player_clique == null or _player_clique.stream == null:
+		return
+	# No celular o toque tambem gera um clique de mouse emulado; evita tocar 2x.
+	var agora: int = Time.get_ticks_msec()
+	if agora - _ultimo_clique_ms < 40:
+		return
+	_ultimo_clique_ms = agora
+	_player_clique.play()
 
 func _process(_delta: float) -> void:
 	if _player_musica == null:

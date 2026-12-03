@@ -39,7 +39,7 @@ texture = ExtResource("2_xc8du")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Areaplay" unique_id=1267858438]
 position = Vector2(168.5, 476)
-scale = Vector2(3.2574136, 1.9879657)
+scale = Vector2(3.2574136, 3.04)
 shape = SubResource("RectangleShape2D_ivjp3")
 
 [node name="play" type="Sprite2D" parent="Areaplay" unique_id=996777716]
@@ -54,6 +54,7 @@ position = Vector2(0, 90)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Areaconfig" unique_id=1180338927]
 position = Vector2(193, 579.5)
+scale = Vector2(1, 1.35)
 shape = SubResource("RectangleShape2D_uyloi")
 
 [node name="config" type="Sprite2D" parent="Areaconfig" unique_id=307854438]
@@ -68,6 +69,7 @@ position = Vector2(64, -119)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Areacontinuar" unique_id=1632960112]
 position = Vector2(195, 685)
+scale = Vector2(1, 1.37)
 shape = SubResource("RectangleShape2D_continuar")
 
 [node name="continuar" type="Sprite2D" parent="Areacontinuar" unique_id=1769725882]
@@ -79,7 +81,6 @@ region_rect = Rect2(21, 551, 350, 76)
 
 [node name="TelaLoading" type="CanvasLayer" parent="." unique_id=749220204]
 layer = 10
-follow_viewport_enabled = true
 
 [node name="ColorRect" type="ColorRect" parent="TelaLoading" unique_id=1911939464]
 anchors_preset = 15
@@ -88,7 +89,6 @@ anchor_bottom = 1.0
 offset_right = -0.00012207031
 grow_horizontal = 2
 grow_vertical = 2
-scale = Vector2(0.7265251, 0.7132133)
 color = Color(0, 0, 0, 1)
 
 [node name="Latinha" type="Sprite2D" parent="TelaLoading" unique_id=1738589844]
@@ -97,7 +97,7 @@ scale = Vector2(0.0800727, 0.08495818)
 texture = ExtResource("5_y8dk8")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=174325750]
-anchor_mode = 0
+anchor_mode = 1
 zoom = Vector2(1.5, 1.5)
 
 [node name="AudioMenu" type="Node" parent="." unique_id=802671243]

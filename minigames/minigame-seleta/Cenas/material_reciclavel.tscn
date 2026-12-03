@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://ol8nt5uqoljr" path="res://minigames/minigame-seleta/Scripts/material_reciclavel.gd" id="1_tdgsi"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ivjp3"]
+size = Vector2(96, 96)
 
 [node name="material_reciclavel" type="Area2D" unique_id=1693267071]
 z_index = -1

@@ -229,8 +229,8 @@ animations = [{
 "speed": 10.0
 }]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_aevri"]
-size = Vector2(41.79506, 42.047276)
+[sub_resource type="CircleShape2D" id="CircleShape2D_interacao"]
+radius = 160.0
 
 [node name="spell" type="CharacterBody2D" unique_id=852491934]
 collision_mask = 15
@@ -252,6 +252,4 @@ frame_progress = 1.0
 [node name="AreaInteracao" type="Area2D" parent="." unique_id=362371849]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AreaInteracao" unique_id=660142144]
-position = Vector2(137, -45.000004)
-scale = Vector2(5.9815683, 4.6138544)
-shape = SubResource("RectangleShape2D_aevri")
+shape = SubResource("CircleShape2D_interacao")

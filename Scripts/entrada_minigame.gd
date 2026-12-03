@@ -20,6 +20,7 @@ extends Area2D
 @export_group("Interação")
 @export var exigir_botao_interagir: bool = true
 @export var texto_interacao: String = "Pressione E para escolher um jogo"
+@export var texto_interacao_toque: String = "Toque no botão E para escolher um jogo"
 
 var _spell_na_area: bool = false
 var _ja_trocou: bool = false
@@ -41,16 +42,27 @@ func _ready() -> void:
 
 func _criar_aviso_visual() -> void:
 	_label_aviso = Label.new()
-	_label_aviso.text = texto_interacao
+	_label_aviso.text = texto_interacao_toque if _em_dispositivo_de_toque() else texto_interacao
 	_label_aviso.visible = false
 	_label_aviso.z_index = 100
-	_label_aviso.add_theme_font_size_override("font_size", 34)
+	_label_aviso.add_theme_font_size_override("font_size", 38)
 	_label_aviso.add_theme_color_override("font_color", Color.WHITE)
 	_label_aviso.add_theme_color_override("font_outline_color", Color.BLACK)
 	_label_aviso.add_theme_constant_override("outline_size", 4)
 	_label_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label_aviso.position = Vector2(-230, -65)
 	add_child(_label_aviso)
+
+
+func _em_dispositivo_de_toque() -> bool:
+	if OS.get_environment("FORCAR_CONTROLES") == "1":
+		return true
+	return (
+		DisplayServer.is_touchscreen_available()
+		or OS.has_feature("mobile")
+		or OS.has_feature("android")
+		or OS.has_feature("ios")
+	)
 
 
 func _criar_menu_selecao() -> void:
@@ -76,10 +88,10 @@ func _criar_menu_selecao() -> void:
 	painel.anchor_right = 0.5
 	painel.anchor_top = 0.5
 	painel.anchor_bottom = 0.5
-	painel.offset_left = -270
-	painel.offset_right = 270
-	painel.offset_top = -210
-	painel.offset_bottom = 210
+	painel.offset_left = -310
+	painel.offset_right = 310
+	painel.offset_top = -250
+	painel.offset_bottom = 250
 	_root_menu.add_child(painel)
 
 	var coluna := VBoxContainer.new()
@@ -89,12 +101,12 @@ func _criar_menu_selecao() -> void:
 	var titulo := Label.new()
 	titulo.text = "Qual jogo você quer jogar?"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.add_theme_font_size_override("font_size", 28)
+	titulo.add_theme_font_size_override("font_size", 32)
 	coluna.add_child(titulo)
 
 	_label_contagem = Label.new()
 	_label_contagem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label_contagem.add_theme_font_size_override("font_size", 18)
+	_label_contagem.add_theme_font_size_override("font_size", 26)
 	coluna.add_child(_label_contagem)
 	_atualizar_contagem()
 
@@ -104,7 +116,8 @@ func _criar_menu_selecao() -> void:
 
 	var cancelar := Button.new()
 	cancelar.text = "Voltar"
-	cancelar.custom_minimum_size.y = 48
+	cancelar.custom_minimum_size.y = 60
+	cancelar.add_theme_font_size_override("font_size", 26)
 	cancelar.pressed.connect(_fechar_menu)
 	coluna.add_child(cancelar)
 
@@ -203,7 +216,8 @@ func _atualizar_opcoes() -> void:
 	for jogo in _obter_jogos():
 		var botao := Button.new()
 		botao.text = str(jogo["nome"])
-		botao.custom_minimum_size.y = 54
+		botao.custom_minimum_size.y = 64
+		botao.add_theme_font_size_override("font_size", 26)
 		botao.pressed.connect(_selecionar_jogo.bind(str(jogo["cena"])))
 		_lista_botoes.add_child(botao)
 
@@ -240,7 +254,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _spell_na_area or not exigir_botao_interagir or _ja_trocou:
 		return
 
-	var tecla_e: bool = event.is_action_pressed("KEY_E")
+	var tecla_e: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E
 	if event.is_action_pressed("interagir") or tecla_e:
 		_label_aviso.visible = false
 		_abrir_menu()

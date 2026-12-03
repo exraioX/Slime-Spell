@@ -11,16 +11,20 @@ script = ExtResource("1_ya78o")
 [node name="HUD_Dialogo" type="CanvasLayer" parent="." unique_id=458063162]
 
 [node name="BarraTopo" type="ColorRect" parent="HUD_Dialogo" unique_id=1543524226]
-offset_right = 40.094646
-offset_bottom = 40.0
-scale = Vector2(47.83681, 3.0154545)
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 119.88
+grow_horizontal = 2
 color = Color(0, 0, 0, 1)
 
 [node name="BarraBase" type="ColorRect" parent="HUD_Dialogo" unique_id=1419625942]
-offset_top = 969.0
-offset_right = 40.041878
-offset_bottom = 1009.0
-scale = Vector2(47.9498, 2.919935)
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -119.88
+grow_horizontal = 2
+grow_vertical = 0
 color = Color(0, 0, 0, 1)
 
 [node name="CaixaDialogo" type="PanelContainer" parent="HUD_Dialogo" unique_id=1145286601]

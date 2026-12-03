@@ -23,25 +23,20 @@ var _pode_pegar: bool = true
 var _player_som: AudioStreamPlayer
 
 func _ready() -> void:
-	# Garante que o CharacterBody2D use visão top-down (não trava no chão como plataforma)
+	add_to_group("jogador")
+	# Visão top-down: sem gravidade/plataforma.
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	
 	if area_interacao != null:
 		area_interacao.rotation = Vector2.DOWN.angle()
 		
-	# Cria o reprodutor de som automaticamente por código
 	_player_som = AudioStreamPlayer.new()
 	add_child(_player_som)
 
 func _physics_process(delta: float) -> void:
-	# 1. Leitura de movimento em X e Y (funciona com Setas E com WASD)
+	# Movimento em 4 direções (setas, WASD e controles virtuais).
 	var dir_x: float = Input.get_axis("ui_left", "ui_right")
 	var dir_y: float = Input.get_axis("ui_up", "ui_down")
-
-	if Input.is_physical_key_pressed(KEY_A): dir_x -= 1.0
-	if Input.is_physical_key_pressed(KEY_D): dir_x += 1.0
-	if Input.is_physical_key_pressed(KEY_W): dir_y -= 1.0
-	if Input.is_physical_key_pressed(KEY_S): dir_y += 1.0
 
 	var dir: Vector2 = Vector2(dir_x, dir_y).limit_length(1.0)
 
@@ -61,7 +56,12 @@ func _physics_process(delta: float) -> void:
 	_verificar_espaco()
 
 func _verificar_espaco() -> void:
-	var espaco_agora: bool = Input.is_physical_key_pressed(KEY_SPACE)
+	# PC: Espaço. Celular: botão "PULAR" (ui_accept) ou "E" (interagir).
+	# PC: Espaço/Enter mapeados em ui_accept; celular: "PULAR" (ui_accept) ou "E" (interagir).
+	var espaco_agora: bool = (
+		Input.is_action_pressed("ui_accept")
+		or Input.is_action_pressed("interagir")
+	)
 	if espaco_agora and not _espaco_antes:
 		# Primeiro tenta despejar tudo se estiver na frente de uma lixeira
 		if not _tentar_despejar_na_lixeira():
@@ -117,27 +117,38 @@ func _lixeira_mais_proxima() -> Area2D:
 	return melhor
 
 func _tentar_despejar_na_lixeira() -> bool:
-	var area: Area2D = _lixeira_mais_proxima()
-	if area == null:
-		return false
-	if not area_interacao.overlaps_area(area):
+	var lixeiras: Array[Area2D] = []
+	for area in area_interacao.get_overlapping_areas():
+		if area.is_in_group("lixeira") and area.has_method("receber_despejo"):
+			lixeiras.append(area)
+
+	if lixeiras.is_empty():
 		return false
 
-	var tipo_lixeira: String = str(area.get("tipo_aceito"))
-	var qtd_na_mochila: int = inventario.get(tipo_lixeira, 0)
+	# Estável: preferir a lixeira mais próxima quando houver empate/queda.
+	lixeiras.sort_custom(func(a: Area2D, b: Area2D) -> bool:
+		return global_position.distance_to(a.global_position) < global_position.distance_to(b.global_position)
+	)
 
-	if qtd_na_mochila > 0:
-		inventario.erase(tipo_lixeira)
-		area.receber_despejo(tipo_lixeira, qtd_na_mochila, true)
-		inventario_atualizado.emit(inventario)
-		return true
-	elif not inventario.is_empty():
+	# 1) Se está encostando em uma lixeira e tem o item dessa lixeira, descarta certo nela.
+	for lixeira in lixeiras:
+		var tipo_lixeira: String = str(lixeira.get("tipo_aceito"))
+		var qtd: int = int(inventario.get(tipo_lixeira, 0))
+		if qtd > 0:
+			inventario.erase(tipo_lixeira)
+			lixeira.receber_despejo(tipo_lixeira, qtd, true)
+			inventario_atualizado.emit(inventario)
+			return true
+
+	# 2) Está encostando em lixeira(s), mas não tem item correspondente: descarta errado.
+	if not inventario.is_empty():
 		var primeiro_errado: String = str(inventario.keys()[0])
 		var qtd_errada: int = int(inventario[primeiro_errado])
 		inventario.erase(primeiro_errado)
-		area.receber_despejo(primeiro_errado, qtd_errada, false)
+		lixeiras[0].receber_despejo(primeiro_errado, qtd_errada, false)
 		inventario_atualizado.emit(inventario)
 		return true
+
 	return false
 
 func _tocar_som(audio: AudioStream) -> void:

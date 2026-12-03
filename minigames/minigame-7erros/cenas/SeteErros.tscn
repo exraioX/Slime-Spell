@@ -25,12 +25,20 @@ deitadas_originais = Array[Texture2D]([ExtResource("2_yx7ec"), ExtResource("3_fr
 deitadas_com_erros = Array[Texture2D]([ExtResource("3_7wbkr"), ExtResource("5_hqhxa")])
 em_pe_originais = Array[Texture2D]([ExtResource("5_jpm8p")])
 em_pe_com_erros = Array[Texture2D]([ExtResource("8_v5vyr")])
+resolucao_referencia_gabarito = null
 fonte_personalizada = ExtResource("6_msex8")
-fase_para_marcar_no_editor = 2
 som_colocar = ExtResource("5_xb570")
 som_acerto = ExtResource("6_xb570")
 som_erro = ExtResource("7_jpm8p")
 musica_fundo = ExtResource("8_frw1t")
+texto_tutorial = "Encontre as 7 diferen?as entre as imagens.
+Arraste os c?rculos para marcar os erros.
+Use as setas ou WASD para mover a imagem ampliada.
+Quando terminar, clique em ENVIAR RESPOSTAS."
+zoom_minimo = null
+zoom_maximo = null
+zoom_passo = null
+mostrar_controles_zoom = null
 
 [node name="Fundo" type="ColorRect" parent="." unique_id=436416731]
 layout_mode = 1
@@ -133,7 +141,7 @@ theme_override_constants/separation = 170
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-texture = ExtResource("3_frw1t")
+texture = ExtResource("2_yx7ec")
 expand_mode = 1
 stretch_mode = 5
 
@@ -141,12 +149,11 @@ stretch_mode = 5
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-texture = ExtResource("5_hqhxa")
+texture = ExtResource("3_7wbkr")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="fase1" type="Control" parent="ContainerDeitada/ImagemComErros" unique_id=1368406016]
-visible = false
 anchors_preset = 0
 offset_right = 40.0
 offset_bottom = 40.0
@@ -173,6 +180,7 @@ position = Vector2(494, 563)
 position = Vector2(408, 222)
 
 [node name="fase2" type="Control" parent="ContainerDeitada/ImagemComErros" unique_id=2061833631]
+visible = false
 anchors_preset = 0
 offset_right = 40.0
 offset_bottom = 40.0

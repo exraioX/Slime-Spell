@@ -3,7 +3,7 @@ extends Area2D
 @export var tipo_material: String = "plastico"
 @export var velocidade_esteira: float = 180.0
 @export var limite_x_destruir: float = 2000.0
-@export var escala_material: Vector2 = Vector2(0.15, 0.15)
+@export var escala_material: Vector2 = Vector2(0.16, 0.16)
 
 @onready var sprite: Sprite2D = $Sprite2D
 
@@ -12,12 +12,24 @@ var na_esteira: bool = true
 
 func _ready() -> void:
 	add_to_group("reciclavel")
-	scale = escala_material
+	_aplicar_escala()
+
+
+func _aplicar_escala() -> void:
+	# Mantém tamanho visual consistente mesmo com a cena raiz escalada.
+	var s: Vector2 = escala_material
+	var pai: Node = get_parent()
+	if pai is Node2D:
+		var sy: float = (pai as Node2D).scale.y
+		if absf(sy) > 0.001:
+			s.y = s.x / sy
+	scale = s
+
 
 func configurar(novo_tipo: String, textura: Texture2D, vel: float) -> void:
 	tipo_material = novo_tipo
 	velocidade_esteira = vel
-	scale = escala_material
+	_aplicar_escala()
 	if sprite != null and textura != null:
 		sprite.texture = textura
 
