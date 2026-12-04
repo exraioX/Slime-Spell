@@ -138,6 +138,9 @@ func _salvar_posicao_atual() -> void:
 	var july := _obter_july()
 	if july is Node2D:
 		_posicoes_salvas[cena.scene_file_path + "::july"] = (july as Node2D).global_position
+		# Salva se a July está travada aguardando o primeiro movimento do jogador
+		if july.has_method("_aguardando_primeiro_movimento") or july.has("_aguardando_primeiro_movimento"):
+			_posicoes_salvas[cena.scene_file_path + "::july_espera"] = bool(july.get("_aguardando_primeiro_movimento"))
 
 
 func _restaurar_posicao_da_cena() -> void:
@@ -165,6 +168,18 @@ func _restaurar_posicao_da_cena() -> void:
 				(july as Node2D).global_position = posicao_july
 				if july is CharacterBody2D:
 					(july as CharacterBody2D).velocity = Vector2.ZERO
+
+	# Restaura se a July está travada aguardando o primeiro movimento do jogador
+	var chave_july_espera: String = cena.scene_file_path + "::july_espera"
+	if _posicoes_salvas.has(chave_july_espera):
+		var july := _obter_july()
+		if july is Node2D:
+			var espera: Variant = _posicoes_salvas[chave_july_espera]
+			if typeof(espera) == TYPE_BOOL:
+				july.set("_aguardando_primeiro_movimento", espera)
+				if bool(espera):
+					july.em_cutscene = true
+					july.tocar_animacao("idle")
 
 
 func gatilho_foi_concluido(id: String) -> bool:

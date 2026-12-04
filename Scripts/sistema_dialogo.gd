@@ -166,6 +166,8 @@ func _ready() -> void:
 func _on_cutscene_animation_finished(nome_animacao: StringName) -> void:
 	if nome_animacao == &"intro_july":
 		Jogo.marcar_gatilho_concluido(ID_CUTSCENE_INICIAL)
+		if july != null:
+			july.iniciar_espera_movimento()
 		_tentar_mostrar_tutorial_movimento()
 
 
@@ -443,6 +445,10 @@ func iniciar_encontro_area(novas_falas: Array[Dictionary], _vir_da_esquerda: boo
 		return
 		
 	july.tocar_animacao("idle")
+	# A July fica parada no ponto de chegada até o jogador pressionar A ou D
+	# (igual ao comportamento após a animação de intro).
+	if july != null:
+		july.iniciar_espera_movimento()
 	falas = novas_falas
 	abrir_caixa()
 
@@ -753,6 +759,8 @@ func _atualizar_tutorial_movimento() -> void:
 	if _moveu_a and _moveu_d:
 		_tutorial_movimento_ativo = false
 		Jogo.marcar_gatilho_concluido("tutorial_movimento_concluido")
+		if july != null:
+			july.liberar_movimento()
 		await get_tree().create_timer(0.6).timeout
 		if is_instance_valid(_camada_tutorial_mov):
 			_camada_tutorial_mov.queue_free()

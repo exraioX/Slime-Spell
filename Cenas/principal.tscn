@@ -339,7 +339,7 @@ sons_voz = Array[AudioStream]([ExtResource("37_vozjuly")])
 volume_voz_db = 2.0
 
 [node name="EntradaMinigame" type="Area2D" parent="." unique_id=128306375]
-position = Vector2(12525, 494)
+position = Vector2(2800, 500)
 script = ExtResource("20_mnaaw")
 cena_minigame = "uid://divj26s5ivpkr"
 

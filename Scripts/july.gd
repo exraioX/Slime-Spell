@@ -44,6 +44,11 @@ var _sombra_escala_base: Vector2 = Vector2.ONE
 var _dist_chao_parado: float = -1.0
 var _sprite_y_base: float = 0.0
 
+# Quando true, a July fica travada parada (idle) até o jogador pressionar A ou D.
+# Usada após a animação de intro e após cada cutscene de gatilho, para que ela
+# só volte a andar quando o jogador quiser. Persiste entre cenas via Jogo.
+var _aguardando_primeiro_movimento: bool = false
+
 # =========================
 # CONTROLE
 # =========================
@@ -113,6 +118,24 @@ func _physics_process(delta: float) -> void:
 		atualizar_sombra()
 		return
 
+	# 5. ESPERA PRIMEIRO MOVIMENTO (travada após intro/cutscene até apertar A ou D)
+	if _aguardando_primeiro_movimento:
+		em_cutscene = true
+		estado = 0
+		velocity = Vector2.ZERO
+		tocar_animacao("idle")
+		if Input.is_action_pressed("ui_left") or Input.is_physical_key_pressed(KEY_A) or \
+		   Input.is_action_pressed("ui_right") or Input.is_physical_key_pressed(KEY_D):
+			_aguardando_primeiro_movimento = false
+			em_cutscene = false
+			estado = 1
+			cronometro = 0.0
+			tocar_animacao("walk")
+		move_and_slide()
+		sincronizar_sombra()
+		atualizar_sombra()
+		return
+
 	# 4. ROTINA AUTOMÁTICA (FORA DA CUTSCENE)
 	if estado == 0:
 		velocity.x = 0
@@ -166,6 +189,24 @@ func finalizar_cutscene() -> void:
 	estado = 2
 	velocity = Vector2.ZERO
 	tocar_animacao("idle")
+
+# Trava a July parada até o jogador pressionar A ou D. Usada após a animação
+# de intro e após cada cutscene de gatilho.
+func iniciar_espera_movimento() -> void:
+	_aguardando_primeiro_movimento = true
+	em_cutscene = true
+	estado = 0
+	velocity = Vector2.ZERO
+	tocar_animacao("idle")
+
+# Libera a July para começar a andar normalmente (chamado quando o jogador
+# pressiona A ou D no tutorial de movimento).
+func liberar_movimento() -> void:
+	_aguardando_primeiro_movimento = false
+	em_cutscene = false
+	estado = 1
+	cronometro = 0.0
+	tocar_animacao("walk")
 
 func dar_pulo_susto() -> void:
 	tocar_animacao("idle")
