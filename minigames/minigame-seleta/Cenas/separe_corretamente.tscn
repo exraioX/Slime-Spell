@@ -10,7 +10,6 @@
 [ext_resource type="Texture2D" uid="uid://u4vwbycr76f" path="res://minigames/lixeiras/1000077787.png" id="5_3nw2r"]
 [ext_resource type="Texture2D" uid="uid://cq4lexwxw5r71" path="res://minigames/lixeiras/1000077788.png" id="6_hjevq"]
 [ext_resource type="Texture2D" uid="uid://bendq4km6r48p" path="res://minigames/lixeiras/1000077786.png" id="7_kvxko"]
-[ext_resource type="VideoStream" uid="uid://dwd43uinw70so" path="res://minigames/Sources/esteira.ogv" id="8_khx5p"]
 [ext_resource type="Texture2D" uid="uid://ckgup5d1rhnn2" path="res://minigames/Sources/saida do lixo.png" id="9_dtcv3"]
 [ext_resource type="PackedScene" uid="uid://ce58skqxtwkvj" path="res://minigames/minigame-seleta/Cenas/spell-minigame.tscn" id="10_pm4ti"]
 [ext_resource type="FontFile" uid="uid://dt64oe2b6wdxj" path="res://fonte/Matcha Squishy.otf" id="11_aevri"]
@@ -29,6 +28,16 @@ size = Vector2(70.37489, 78.204865)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_sjs12"]
 size = Vector2(31.507416, 34.86428)
+
+[sub_resource type="Shader" id="Shader_esteira"]
+code = "shader_type canvas_item;\nuniform float offset_uv : hint_range(0.0, 1.0) = 0.0;\nuniform float repeticoes : hint_range(4.0, 64.0) = 22.0;\nuniform vec4 cor_base : source_color = vec4(0.262745, 0.294118, 0.32549, 1.0);\nuniform vec4 cor_sulco : source_color = vec4(0.149, 0.169, 0.188, 1.0);\nvoid fragment() {\n    float fase = fract((UV.x - offset_uv) * repeticoes);\n    float sulco = 1.0 - smoothstep(0.0, 0.06, fase);\n    float brilho = smoothstep(0.62, 0.98, fase) * 0.055;\n    vec3 cor = mix(cor_base.rgb, cor_sulco.rgb, sulco) + vec3(brilho);\n    float miolo = smoothstep(0.0, 0.10, UV.y) * (1.0 - smoothstep(0.88, 1.0, UV.y));\n    cor *= mix(0.74, 1.0, miolo);\n    COLOR = vec4(cor, 1.0);\n}"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_esteira"]
+shader = SubResource("Shader_esteira")
+shader_parameter/offset_uv = 0.0
+shader_parameter/repeticoes = 22.0
+shader_parameter/cor_base = Color(0.262745, 0.294118, 0.32549, 1)
+shader_parameter/cor_sulco = Color(0.149, 0.169, 0.188, 1)
 
 [node name="Separe Corretamente" type="Node2D" unique_id=1925403009]
 scale = Vector2(1, 1.1192888)
@@ -125,16 +134,13 @@ shape = SubResource("RectangleShape2D_xf1hl")
 
 [node name="Esteira" type="Node2D" parent="." unique_id=1087587267]
 
-[node name="VideoStreamPlayer" type="VideoStreamPlayer" parent="Esteira" unique_id=1449360266]
+[node name="EsteiraAnimada" type="ColorRect" parent="Esteira" unique_id=1449360266]
 z_index = -5
-offset_top = 67.0
-offset_right = 2071.9963
-offset_bottom = 1147.0
-scale = Vector2(0.92519474, 0.22652008)
-stream = ExtResource("8_khx5p")
-autoplay = true
-loop = true
-metadata/_edit_use_anchors_ = true
+offset_top = 15.0
+offset_right = 1917.0
+offset_bottom = 260.0
+mouse_filter = 2
+material = SubResource("ShaderMaterial_esteira")
 
 [node name="SaidaDoLixo" type="Sprite2D" parent="Esteira" unique_id=1668890270]
 z_index = 5

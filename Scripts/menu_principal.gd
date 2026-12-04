@@ -14,6 +14,13 @@ extends CanvasLayer
 # Região (em coordenadas da arte) que nunca pode sair da tela: botões do menu.
 @export var area_conteudo_menu: Rect2 = Rect2(70, 420, 380, 300)
 
+# Tempos curtos: a tela de loading precisa ser percebida, nunca travar o jogador.
+const DURACAO_FADE_LOADING: float = 0.18
+const TEMPO_MINIMO_LOADING: float = 0.40
+const DURACAO_FADE_MUSICA: float = 0.24
+const DURACAO_FEEDBACK_CLICK: float = 0.09
+const ESCALA_FEEDBACK_CLICK: float = 1.06
+
 @onready var tela_loading: CanvasLayer = $TelaLoading
 @onready var latinha: Sprite2D = $TelaLoading/Latinha
 @onready var loading_fundo: ColorRect = $TelaLoading/ColorRect
@@ -146,17 +153,28 @@ func _iniciar_transicao(caminho: String) -> void:
 	_ajustar_tela_loading()
 	var tween := create_tween().set_parallel(true)
 	for filho in tela_loading.get_children():
-		if filho is CanvasItem:
-			filho.modulate.a = 0.0
-			tween.tween_property(filho, "modulate:a", 1.0, 0.4)
+		var item := filho as CanvasItem
+		if item != null:
+			item.modulate.a = 0.0
+			tween.tween_property(item, "modulate:a", 1.0, DURACAO_FADE_LOADING).set_ease(Tween.EASE_OUT)
 
-	await tween.finished
-	await get_tree().create_timer(1.6).timeout
-
-	# Para a música do menu quando a tela de carregamento termina.
-	await MusicaMenu.parar_com_fade(0.3)
+	# Fade da música em paralelo. Como é mais curto que o tempo mínimo de exibição,
+	# o stop() acontece antes da troca de cena: sem etapa sequencial e sem corrida.
+	MusicaMenu.parar_com_fade(DURACAO_FADE_MUSICA)
+	# O timer já cobre o fade de entrada, então não há segundo await aqui.
+	await get_tree().create_timer(TEMPO_MINIMO_LOADING).timeout
 
 	await Jogo.trocar_cena(caminho, false)
+
+
+func _feedback_click(sprite: Sprite2D, tex: Texture2D) -> void:
+	_set_hover(sprite, tex)
+	var escala_base: Vector2 = sprite.scale
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(sprite, "scale", escala_base * ESCALA_FEEDBACK_CLICK, DURACAO_FEEDBACK_CLICK * 0.45)
+	tween.tween_property(sprite, "scale", escala_base, DURACAO_FEEDBACK_CLICK * 0.55)
+	await tween.finished
 
 func _evento_pressionado(event: InputEvent) -> bool:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -171,8 +189,7 @@ func _on_areaplay_input_event(_viewport: Node, event: InputEvent, _shape_idx: in
 		ja_clicou = true
 
 		# Feedback do clique/toque (no celular não existe hover).
-		_set_hover(sprite_play, textura_play_hover)
-		await get_tree().create_timer(0.2).timeout
+		await _feedback_click(sprite_play, textura_play_hover)
 
 		Jogo.iniciar_novo_jogo()
 		await _iniciar_transicao(cena_cutscene_inicial)
@@ -182,8 +199,7 @@ func _on_areacontinuar_input_event(_viewport: Node, event: InputEvent, _shape_id
 		ja_clicou = true
 
 		# Feedback do clique/toque (no celular não existe hover).
-		_set_hover(sprite_continuar, textura_continuar_hover)
-		await get_tree().create_timer(0.2).timeout
+		await _feedback_click(sprite_continuar, textura_continuar_hover)
 
 		var cena_destino := cena_principal
 		if Jogo.existe_progresso():
@@ -196,6 +212,5 @@ func _on_areacontinuar_input_event(_viewport: Node, event: InputEvent, _shape_id
 func _on_areaconfig_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
 	if _evento_pressionado(event):
 		# Feedback do clique/toque (no celular não existe hover).
-		_set_hover(sprite_config, textura_config_hover)
-		await get_tree().create_timer(0.2).timeout
+		await _feedback_click(sprite_config, textura_config_hover)
 		_set_normal(sprite_config, _tex_config_normal, _regiao_config)

@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const ARQUIVO_SAVE: String = "user://progresso_jogo.cfg"
 
-@export var duracao_transicao: float = 0.55
+@export_range(0.05, 1.0, 0.01) var duracao_transicao: float = 0.26
 
 var intro_assistida: bool = false
 var tocar_intro_principal: bool = false
@@ -18,8 +18,28 @@ var _parede_preta: ColorRect
 
 func _ready() -> void:
 	layer = 128
+	_configurar_fonte()
 	_carregar_progresso()
 	_criar_parede_preta()
+
+
+func _configurar_fonte() -> void:
+	# A Matcha Squishy nao contem glifos acentuados. No desktop o fallback do
+	# sistema mascara o problema; no Web ele nao existe e os acentos quebram.
+	# A fonte embutida do motor e compartilhada, entao um fallback aqui cobre
+	# todas as cenas que usam o mesmo resource de fonte.
+	var fonte: FontFile = load("res://fonte/Matcha Squishy.otf") as FontFile
+	if fonte == null:
+		return
+	# No Godot 4.7 a API e set_fallbacks(): add_fallback() nao existe mais.
+	var fallback: Font = ThemeDB.get_fallback_font()
+	if fallback == null:
+		return
+	var atuais: Array[Font] = fonte.get_fallbacks()
+	if atuais.has(fallback):
+		return
+	atuais.append(fallback)
+	fonte.set_fallbacks(atuais)
 
 
 func existe_progresso() -> bool:
@@ -207,7 +227,7 @@ func _cobrir_tela() -> void:
 	_parede_preta.position = Vector2(-tamanho.x, 0.0)
 
 	var tween := create_tween()
-	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_parede_preta, "position:x", 0.0, duracao_transicao)
 	await tween.finished
 
@@ -216,7 +236,7 @@ func _revelar_tela() -> void:
 	var tamanho := get_viewport().get_visible_rect().size
 	_parede_preta.size = tamanho
 	var tween := create_tween()
-	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_parede_preta, "position:x", tamanho.x, duracao_transicao)
 	await tween.finished
 

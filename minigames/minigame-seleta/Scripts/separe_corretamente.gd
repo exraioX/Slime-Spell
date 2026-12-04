@@ -12,7 +12,7 @@ extends Node2D
 @export_range(-40.0, 6.0) var volume_som_db: float = 0.0
 
 @export_group("Tutorial")
-@export_multiline var texto_tutorial: String = "Separe os materiais recicláveis na lixeira correta.\nUse ESPAÇO para pegar o lixo e para colocar na lixeira certa.\nAtenção ao pedido na tela!"
+@export_multiline var texto_tutorial: String = "Separe os materiais recicláveis na lixeira correta.\nUse E para pegar e depositar na lixeira certa.\nAtenção ao pedido na tela!"
 @export_multiline var texto_tutorial_toque: String = "Separe os materiais recicláveis na lixeira correta.\nToque no botão E para pegar o lixo e para colocar na lixeira certa.\nAtenção ao pedido na tela!"
 @export var imagem_tutorial: Texture2D
 
@@ -26,6 +26,7 @@ extends Node2D
 
 @onready var spell: CharacterBody2D = $spell
 @onready var ponto_spawn: Marker2D = $PontoSpawnEsteira
+@onready var esteira_animada: ColorRect = $Esteira/EsteiraAnimada
 @onready var timer_spawn: Timer = $Esteira/TimerSpawn
 @onready var label_pedidos: Label = $HUD/LabelPedidos
 @onready var label_tempo: Label = $HUD/LabelTempo
@@ -34,6 +35,8 @@ extends Node2D
 @onready var no_lixeiras: Node2D = $Lixeiras
 
 const PASTA_BASE: String = "res://lixos/lixos-minigame/"
+# Largura visível da esteira em px; converte a velocidade do jogo em UV/s no shader.
+const LARGURA_ESTEIRA: float = 1917.0
 const NOMES_BONITOS: Dictionary = {
 	"plastico": "Plástico",
 	"papel": "Papel",
@@ -60,6 +63,8 @@ var jogo_finalizado: bool = false
 
 var _player_musica: AudioStreamPlayer
 var _player_som: AudioStreamPlayer
+var _material_esteira: ShaderMaterial
+var _offset_esteira: float = 0.0
 
 func _ready() -> void:
 	_carregar_texturas_das_pastas()
@@ -70,11 +75,8 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_ajustar_camera)
 	_ajustar_camera()
 
-	# Vídeo (OGV) não é confiável no export Web; esconde para evitar erro/tela preta.
-	var video_esteira: VideoStreamPlayer = get_node_or_null("Esteira/VideoStreamPlayer") as VideoStreamPlayer
-	if video_esteira != null and OS.has_feature("web"):
-		video_esteira.stop()
-		video_esteira.visible = false
+	if esteira_animada != null:
+		_material_esteira = esteira_animada.material as ShaderMaterial
 
 	if musica_fundo != null:
 		_player_musica = AudioStreamPlayer.new()
@@ -136,6 +138,12 @@ func _iniciar_fase(numero_fase: int) -> void:
 	_gerar_material()
 
 func _process(delta: float) -> void:
+	# Scroll UV linear e contínuo: a esteira nunca para, nem no tutorial/entre fases.
+	# A velocidade é lida a cada quadro, então acompanha as melhorias de dificuldade.
+	_offset_esteira = fposmod(_offset_esteira + (velocidade_esteira_atual * delta) / LARGURA_ESTEIRA, 1.0)
+	if _material_esteira != null:
+		_material_esteira.set_shader_parameter("offset_uv", _offset_esteira)
+
 	if jogo_finalizado or pausado_entre_fases:
 		return
 

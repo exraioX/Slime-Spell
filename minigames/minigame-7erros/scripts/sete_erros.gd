@@ -46,11 +46,11 @@ extends Control
 @export var zoom_minigame: Vector2 = Vector2(1.15, 1.15)
 @export_range(0.0, 4000.0, 10.0) var velocidade_pan: float = 600.0
 @export var pan_com_teclado: bool = true
-@export_multiline var texto_tutorial: String = "Encontre as 7 diferencas entre as imagens.\nArraste os circulos e coloque na imagem da direita para marcar os erros.\nUse as setas ou WASD para mover a imagem ampliada.\nUse a lupa (+ / -) para ajustar o zoom.\nQuando terminar, clique em ENVIAR RESPOSTAS."
-@export_multiline var texto_tutorial_toque: String = "Encontre as 7 diferencas entre as imagens.\nArraste os circulos com o dedo e coloque na imagem da direita para marcar os erros.\nArraste a imagem com um dedo para navegar.\nUse a lupa (+ / -) para dar zoom (voce pode aproximar mais no celular).\nQuando terminar, toque em ENVIAR RESPOSTAS."
+@export_multiline var texto_tutorial: String = "Encontre as 7 diferenças entre as imagens.\nArraste os círculos e coloque na imagem da direita para marcar os erros.\nUse as setas ou WASD para mover a imagem ampliada.\nUse a lupa (+ / -) para ajustar o zoom.\nQuando terminar, clique em ENVIAR RESPOSTAS."
+@export_multiline var texto_tutorial_toque: String = "Encontre as 7 diferenças entre as imagens.\nArraste os círculos com o dedo e coloque na imagem da direita para marcar os erros.\nArraste a imagem com um dedo para navegar.\nUse a lupa (+ / -) para dar zoom (você pode aproximar mais no celular).\nQuando terminar, toque em ENVIAR RESPOSTAS."
 @export var imagem_tutorial: Texture2D
-## Quando true, o tutorial nao e mostrado ao iniciar (opcao "Nao mostrar novamente").
-## Persistir em UserData / save game se desejado entre sessoes.
+## Quando true, o tutorial não é mostrado ao iniciar (opção "Não mostrar novamente").
+## Persistir em UserData / save game se desejado entre sessões.
 @export var tutorial_nao_mostrar_novamente: bool = false
 
 @export_group("Zoom Manual")
@@ -60,9 +60,9 @@ extends Control
 @export var mostrar_controles_zoom: bool = true
 
 @export_group("Layout Adaptativo")
-## Altura reservada no topo para o HUD (tempo, erros, progresso e titulos).
+## Altura reservada no topo para o HUD (tempo, erros, progresso e títulos).
 @export_range(72.0, 200.0, 4.0) var altura_hud: float = 112.0
-## Altura reservada na base para a bandeja de circulos e os botoes de acao.
+## Altura reservada na base para a bandeja de círculos e os botões de ação.
 @export_range(140.0, 280.0, 4.0) var altura_barra_inferior: float = 194.0
 
 const PADDING_BORDA: float = 12.0
@@ -128,7 +128,7 @@ var _painel_zoom: PanelContainer
 var _toque_pan_indice: int = -1
 var _indice_toque_circulo: int = -1
 
-# Raio realmente usado pelos circulos (maior em telas de toque).
+# Raio realmente usado pelos círculos (maior em telas de toque).
 var _raio_efetivo: float = 24.0
 
 # Pinch: indice do dedo -> posicao na tela, e referencia de distancia/zoom.
@@ -201,7 +201,7 @@ func _em_dispositivo_de_toque() -> bool:
 
 
 # No toque o alvo e maior (38 px), mas nunca maior que o espaco vertical
-# livre da bandeja para acomodar todas as linhas de circulos.
+# livre da bandeja para acomodar todas as linhas de círculos.
 func _sincronizar_raio_efetivo() -> void:
 	var desejado: float = raio_circulo
 	if _em_dispositivo_de_toque():
@@ -259,7 +259,7 @@ func _input(event: InputEvent) -> void:
 		return
 
 	# Toque: um dedo faz pan; dois dedos fazem pinch-zoom. Toques sobre
-	# circulos ou botoes sao deixados para o gui_input desses controles.
+	# círculos ou botões são deixados para o gui_input desses controles.
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			if _ponto_sobre_circulo(event.position) or _ponto_sobre_controle(event.position):
@@ -640,7 +640,7 @@ func _criar_ui_dinamica() -> void:
 	vbox.add_child(hbox)
 	
 	_btn_avancar = Button.new()
-	_btn_avancar.text = "Avancar"
+	_btn_avancar.text = "Avançar"
 	_btn_avancar.custom_minimum_size = Vector2(140, 56)
 	_btn_avancar.add_theme_font_size_override("font_size", 20)
 	_btn_avancar.pressed.connect(func():
@@ -1156,7 +1156,7 @@ func _finalizar_arrasto_circulo(circulo: Panel) -> void:
 
 
 # Tenta fixar o circulo no ponto do gabarito mais proximo dentro do limiar.
-# Pontos ja ocupados por outros circulos sao ignorados para nao gerar duplicata.
+# Pontos já ocupados por outros círculos são ignorados para não gerar duplicata.
 func _tentar_snap_gabarito(circulo: Panel) -> bool:
 	var rect_errada: Rect2 = _obter_retangulo_real_desenho(_img_errada_ativa)
 	if rect_errada.size.x <= 0.0 or rect_errada.size.y <= 0.0:
@@ -1262,7 +1262,7 @@ func _ao_clicar_enviar() -> void:
 	var pontos_usados: Array[int] = []
 	var acertos_na_imagem: int = 0
 
-	# Circulos revelados pela dica sao avaliados primeiro, garantindo que o
+	# Círculos revelados pela dica são avaliados primeiro, garantindo que o
 	# ponto revelado seja reservado antes dos chutes do jogador.
 	var circulos_avaliar: Array[Panel] = []
 	for c in _circulos_colocados:
@@ -1388,7 +1388,7 @@ func _destacar_regiao_dica(circulo: Panel) -> void:
 	tween.tween_property(circulo, "scale", Vector2.ONE, 0.18)
 
 func _exibir_opcoes_fase(acertou_tudo: bool, acertos: int, erros: int) -> void:
-	# Permite avancar para a proxima imagem mesmo sem acertar todos
+	# Permite avançar para a próxima imagem mesmo sem acertar todos
 	_btn_avancar.visible = true
 	_btn_repetir.text = "Repetir"
 	_btn_repetir.visible = true
@@ -1397,9 +1397,9 @@ func _exibir_opcoes_fase(acertou_tudo: bool, acertos: int, erros: int) -> void:
 	_btn_dica.visible = false
 	
 	if acertou_tudo:
-		_label_resultado.text = "PARABENS! VOCE ACERTOU TODOS OS %d ERROS!" % acertos
+		_label_resultado.text = "PARABÉNS! VOCÊ ACERTOU TODOS OS %d ERROS!" % acertos
 	else:
-		_label_resultado.text = "VOCE ACERTOU %d E ERROU %d!\nVoce pode avancar para a proxima imagem." % [acertos, erros]
+		_label_resultado.text = "VOCÊ ACERTOU %d E ERROU %d!\nVocê pode avançar para a próxima imagem." % [acertos, erros]
 	_centralizar_painel_resultado()
 
 func _exibir_resumo_final() -> void:
@@ -1417,7 +1417,7 @@ func _exibir_resumo_final() -> void:
 	_btn_pular.visible = false
 	_btn_dica.visible = false
 	
-	_label_resultado.text = "MINIGAME CONCLUIDO!\n\nTotal de Acertos: %d de %d\nAproveitamento: %.0f%%" % [
+	_label_resultado.text = "MINIGAME CONCLUÍDO!\n\nTotal de Acertos: %d de %d\nAproveitamento: %.0f%%" % [
 		soma_acertos, soma_totais, porcentagem
 	]
 	Jogo.marcar_gatilho_concluido("minigame_7erros")
@@ -1663,7 +1663,7 @@ func _aplicar_pan(novo_pan: Vector2) -> void:
 		return
 	_pan_atual = alvo
 	position = _pan_atual
-	# Circulos ja marcados acompanham a imagem; os da bandeja ficam parados.
+	# Círculos já marcados acompanham a imagem; os da bandeja ficam parados.
 	_reposicionar_circulos_colocados()
 	if not _tutorial_ativo:
 		_posicionar_titulos_imagens()
@@ -1743,14 +1743,14 @@ func _mostrar_tutorial() -> void:
 	dica.add_theme_color_override("font_color", Color(0.9, 0.9, 0.6, 1))
 	vbox.add_child(dica)
 
-	# Checkbox "Nao mostrar novamente".
+	# Checkbox "Não mostrar novamente".
 	var hbox_check := HBoxContainer.new()
 	hbox_check.alignment = BoxContainer.ALIGNMENT_CENTER
 	hbox_check.add_theme_constant_override("separation", 8)
 	vbox.add_child(hbox_check)
 
 	var check_nao_mostrar := CheckBox.new()
-	check_nao_mostrar.text = "Nao mostrar novamente"
+	check_nao_mostrar.text = "Não mostrar novamente"
 	check_nao_mostrar.add_theme_font_size_override("font_size", 20)
 	if fonte_personalizada != null:
 		check_nao_mostrar.add_theme_font_override("font", fonte_personalizada)
