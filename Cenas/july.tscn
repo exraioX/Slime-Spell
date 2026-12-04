@@ -136,7 +136,8 @@ collision_layer = 2
 collision_mask = 17
 script = ExtResource("1_cmhkt")
 velocidade = 300.0
-tempo_andando = 8.0
+velocidade_encontro = 220.0
+tempo_andando = 2.0
 
 [node name="Sombra" type="AnimatedSprite2D" parent="." unique_id=1364185471]
 modulate = Color(0, 0, 0, 0.49411765)
