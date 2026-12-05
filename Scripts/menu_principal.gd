@@ -53,7 +53,7 @@ func _ready() -> void:
 	if not get_viewport().size_changed.is_connected(_ao_redimensionar):
 		get_viewport().size_changed.connect(_ao_redimensionar)
 	# Inicia a música global assim que o menu abre
-	MusicaMenu.tocar_musica(musica_tema)
+	AudioManager.tocar_musica(musica_tema)
 	_tex_play_normal = sprite_play.texture
 	_tex_config_normal = sprite_config.texture
 	_tex_continuar_normal = sprite_continuar.texture
@@ -160,7 +160,7 @@ func _iniciar_transicao(caminho: String) -> void:
 
 	# Fade da música em paralelo. Como é mais curto que o tempo mínimo de exibição,
 	# o stop() acontece antes da troca de cena: sem etapa sequencial e sem corrida.
-	MusicaMenu.parar_com_fade(DURACAO_FADE_MUSICA)
+	AudioManager.parar_com_fade(DURACAO_FADE_MUSICA)
 	# O timer já cobre o fade de entrada, então não há segundo await aqui.
 	await get_tree().create_timer(TEMPO_MINIMO_LOADING).timeout
 

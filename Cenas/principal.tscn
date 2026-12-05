@@ -21,7 +21,6 @@
 [ext_resource type="PackedScene" uid="uid://dyiv2ffmp31f3" path="res://Cenas/sistema_dialogo.tscn" id="18_6l6k6"]
 [ext_resource type="PackedScene" uid="uid://dev688ha4nhbp" path="res://Cenas/gatilhos.tscn" id="19_mnaaw"]
 [ext_resource type="Script" uid="uid://do1ia667deowq" path="res://Scripts/entrada_minigame.gd" id="20_mnaaw"]
-[ext_resource type="FontFile" uid="uid://dt64oe2b6wdxj" path="res://fonte/Matcha Squishy.otf" id="21_rcfkj"]
 [ext_resource type="AudioStream" uid="uid://f7wnxvp8wm8g" path="res://Sons/voz_july_blip.wav" id="37_vozjuly"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_limite"]
@@ -228,7 +227,7 @@ flip_h = true
 animation = &"idle"
 flip_h = true
 
-[node name="SomPasso" parent="spell/PlayerAudio" parent_id_path=PackedInt32Array(852491934, 1860197088) index="0" unique_id=526729435]
+[node name="SomPasso" parent="spell" index="4" unique_id=526729435]
 volume_db = 3.0
 
 [node name="Paralaxs" type="Node2D" parent="." unique_id=175390318]
@@ -248,7 +247,8 @@ texture = ExtResource("4_aqfvs")
 
 [node name="FundoCinza" type="Parallax2D" parent="Paralaxs" unique_id=1738278077]
 z_index = -10
-scroll_offset = Vector2(91, 267)
+scale = Vector2(1.0994953, 1.2534218)
+scroll_offset = Vector2(-3627, 120.000015)
 repeat_size = Vector2(3840, 0)
 autoscroll = Vector2(50, 0)
 repeat_times = 2
@@ -271,7 +271,7 @@ texture = ExtResource("5_8wwpk")
 [node name="Cidade" type="Parallax2D" parent="Paralaxs" unique_id=1913134148]
 scale = Vector2(0.2, 0.2)
 scroll_scale = Vector2(1.01, 1.01)
-scroll_offset = Vector2(-201, 661)
+scroll_offset = Vector2(-201, 681)
 repeat_size = Vector2(1350, 0)
 repeat_times = 18
 
@@ -339,7 +339,7 @@ sons_voz = Array[AudioStream]([ExtResource("37_vozjuly")])
 volume_voz_db = 2.0
 
 [node name="EntradaMinigame" type="Area2D" parent="." unique_id=128306375]
-position = Vector2(2800, 500)
+position = Vector2(12513, 479)
 script = ExtResource("20_mnaaw")
 cena_minigame = "uid://divj26s5ivpkr"
 

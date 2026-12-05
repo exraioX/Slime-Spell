@@ -14,7 +14,7 @@ var _posicao_spawn_spell: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	# Abaixa o volume da musica do menu suavemente ate parar assim que a fase comeca
-	MusicaMenu.parar_com_fade(tempo_fade_musica_menu)
+	AudioManager.parar_com_fade(tempo_fade_musica_menu)
 	# Toca a musica de fundo do principal
 	var sons: Node = get_node_or_null("Sons")
 	if sons != null and sons.has_method("tocar"):

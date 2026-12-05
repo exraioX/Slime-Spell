@@ -14,7 +14,7 @@ extends Control
 
 @export_group("Configurações Gerais")
 @export var tempo_por_imagem: float = 240.0
-@export var raio_circulo: float = 24.0
+@export var raio_circulo: float = 18.0
 @export var distancia_acerto: float = 40.0
 @export var margem_lateral_em_pe: float = 25.0
 @export var espacamento_vertical_em_pe: float = 58.0
@@ -43,7 +43,7 @@ extends Control
 @export_range(-40.0, 6.0) var volume_musica_fundo_db: float = -8.0
 
 @export_group("Tutorial e Camera")
-@export var zoom_minigame: Vector2 = Vector2(1.15, 1.15)
+@export var zoom_minigame: Vector2 = Vector2(1.0, 1.0)
 @export_range(0.0, 4000.0, 10.0) var velocidade_pan: float = 600.0
 @export var pan_com_teclado: bool = true
 @export_multiline var texto_tutorial: String = "Encontre as 7 diferenças entre as imagens.\nArraste os círculos e coloque na imagem da direita para marcar os erros.\nUse as setas ou WASD para mover a imagem ampliada.\nUse a lupa (+ / -) para ajustar o zoom.\nQuando terminar, clique em ENVIAR RESPOSTAS."
@@ -61,17 +61,22 @@ extends Control
 
 @export_group("Layout Adaptativo")
 ## Altura reservada no topo para o HUD (tempo, erros, progresso e títulos).
-@export_range(72.0, 200.0, 4.0) var altura_hud: float = 112.0
+@export_range(72.0, 200.0, 4.0) var altura_hud: float = 76.0
 ## Altura reservada na base para a bandeja de círculos e os botões de ação.
-@export_range(140.0, 280.0, 4.0) var altura_barra_inferior: float = 194.0
+@export_range(140.0, 280.0, 4.0) var altura_barra_inferior: float = 144.0
 
-const PADDING_BORDA: float = 12.0
+const PADDING_BORDA: float = 4.0
 const ESPACO_BANDEJA_BOTOES: float = 10.0
 const ALTURA_BOTOES: float = 72.0
 const LARGURA_BANDEJA_MAXIMA: float = 720.0
+const LARGURA_ENVIAR: float = 300.0
+const LARGURA_DICA: float = 150.0
+const ALTURA_DICA: float = 56.0
 
 # Toque: alvo maior e limiares de feedback durante o arrasto.
 const RAIO_TOQUE: float = 38.0
+# PC: teto para o círculo não crescer demais; no toque o alvo continua maior.
+const RAIO_MAX_PC: float = 22.0
 const FATOR_LIMIAR_QUENTE: float = 2.5
 const FATOR_LIMIAR_CIANO: float = 0.75
 
@@ -81,7 +86,7 @@ const REF_OFFSET_ESQ: float = 10.0
 const REF_OFFSET_TOPO: float = 75.0
 const REF_OFFSET_DIR: float = -95.0
 const REF_OFFSET_BAIXO: float = -85.0
-const REF_SEPARACAO: float = 170.0
+const REF_SEPARACAO: float = 110.0
 
 @onready var container_em_pe: Container = get_node_or_null("ContainerEmPe")
 @onready var container_deitada: Container = get_node_or_null("ContainerDeitada")
@@ -145,7 +150,6 @@ var _icone_lupa: Control
 var _botoes_zoom: Array[Button] = []
 
 # Controles de UX novos
-var _barra_progresso: ProgressBar
 var _tween_enviar: Tween = null
 var _acumulador_flash_tempo: float = 0.0
 var _aviso_30s_ativo: bool = false
@@ -206,16 +210,21 @@ func _sincronizar_raio_efetivo() -> void:
 	var desejado: float = raio_circulo
 	if _em_dispositivo_de_toque():
 		desejado = maxf(raio_circulo, RAIO_TOQUE)
+	else:
+		desejado = minf(desejado, RAIO_MAX_PC)
 	var tamanho: Vector2 = get_viewport_rect().size
 	if tamanho.x <= 0.0 or tamanho.y <= 0.0:
 		_raio_efetivo = desejado
 		return
+	# Em tela estreita os botoes encolhem, liberando espaco para a bandeja.
+	var estreita: bool = _dica_empilhada(tamanho.x)
+	var piso: float = 12.0 if estreita else raio_circulo
 	var fundo: float = tamanho.y - _margens_seguras.w - PADDING_BORDA - ALTURA_BOTOES - ESPACO_BANDEJA_BOTOES
 	var topo_imagens: float = _calcular_area_imagens(tamanho, _margens_seguras, _retrato_ativo).end.y
 	var disponivel: float = maxf(0.0, fundo - topo_imagens)
 	var qtd: int = maxi(1, maxi(_pontos_gabarito.size(), _circulos_bandeja.size()))
 	var raio: float = desejado
-	while raio > raio_circulo + 0.5:
+	while raio > piso + 0.5:
 		var diametro: float = raio * 2.0
 		var passo_h: float = maxf(diametro + 8.0, 64.0)
 		var passo_v: float = maxf(diametro + 4.0, espacamento_vertical_em_pe)
@@ -231,7 +240,7 @@ func _sincronizar_raio_efetivo() -> void:
 		if necessario <= disponivel:
 			break
 		raio -= 2.0
-	_raio_efetivo = maxf(raio_circulo, raio)
+	_raio_efetivo = maxf(piso, raio)
 
 
 func _input(event: InputEvent) -> void:
@@ -251,7 +260,7 @@ func _input(event: InputEvent) -> void:
 
 	# Duplo clique em area vazia restaura pan e zoom iniciais.
 	if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
-			and event.doubleclick):
+			and event.double_click):
 		if not _ponto_sobre_circulo(event.position) and not _ponto_sobre_controle(event.position):
 			_aplicar_pan(Vector2.ZERO)
 			_definir_zoom(zoom_minigame.x)
@@ -367,8 +376,13 @@ func _atualizar_preview_editor() -> void:
 		
 	var cont: Container = container_em_pe if eh_em_pe else container_deitada
 	if cont != null and cont.get_child_count() >= 2:
-		var img_c: TextureRect = cont.get_child(0) as TextureRect
-		var img_e: TextureRect = cont.get_child(1) as TextureRect
+		# Ordem no disco é certa → errada; a inversão é só em execução.
+		var img_c: TextureRect = cont.get_node_or_null("ImagemErrada") as TextureRect
+		var img_e: TextureRect = cont.get_node_or_null("ImagemCerta") as TextureRect
+		if img_c == null:
+			img_c = cont.get_child(0) as TextureRect
+		if img_e == null:
+			img_e = cont.get_child(1) as TextureRect
 		if img_c != null:
 			img_c.texture = dados["original"]
 		if img_e != null:
@@ -394,8 +408,11 @@ func _configurar_containers() -> void:
 
 
 func _obter_margens_seguras(tamanho: Vector2) -> Vector4:
-	# x=esquerda, y=topo, z=direita, w=inferior. Em desktop a area segura costuma
-	# ser a janela inteira, resultando em margens zero.
+	# x=esquerda, y=topo, z=direita, w=inferior. Em desktop a janela inteira é
+	# utilizável: a safe area do monitor deslocaria as imagens para a direita
+	# quando a janela não estivesse na origem da tela.
+	if not _em_dispositivo_de_toque():
+		return Vector4.ZERO
 	var janela: Vector2i = DisplayServer.window_get_size()
 	var segura: Rect2i = DisplayServer.get_display_safe_area()
 	if janela.x <= 0 or janela.y <= 0 or segura.size.x <= 0 or segura.size.y <= 0:
@@ -557,31 +574,6 @@ func _criar_ui_dinamica() -> void:
 			lbl.add_theme_constant_override("outline_size", 4)
 			if fonte_personalizada != null:
 				lbl.add_theme_font_override("font", fonte_personalizada)
-	
-	# Barra de progresso visual dos erros marcados (fica no topo central).
-	_barra_progresso = ProgressBar.new()
-	_barra_progresso.min_value = 0.0
-	_barra_progresso.max_value = 100.0
-	_barra_progresso.value = 0.0
-	_barra_progresso.custom_minimum_size = Vector2(320, 22)
-	_barra_progresso.anchor_left = 0.5
-	_barra_progresso.anchor_right = 0.5
-	_barra_progresso.anchor_top = 0.0
-	_barra_progresso.anchor_bottom = 0.0
-	_barra_progresso.offset_left = -160
-	_barra_progresso.offset_right = 160
-	_barra_progresso.offset_top = 90
-	_barra_progresso.offset_bottom = 112
-	_barra_progresso.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb_bg := StyleBoxFlat.new()
-	sb_bg.bg_color = Color(0.15, 0.17, 0.22, 0.8)
-	sb_bg.set_corner_radius_all(6)
-	_barra_progresso.add_theme_stylebox_override("background", sb_bg)
-	var sb_bar := StyleBoxFlat.new()
-	sb_bar.bg_color = Color(0.25, 0.85, 0.45, 1.0)
-	sb_bar.set_corner_radius_all(6)
-	_barra_progresso.add_theme_stylebox_override("bar", sb_bar)
-	_camada_ui.add_child(_barra_progresso)
 	
 	_botao_enviar = Button.new()
 	_botao_enviar.text = "ENVIAR RESPOSTAS"
@@ -824,9 +816,15 @@ func _iniciar_fase(indice: int) -> void:
 	container_ativo.visible = true
 	container_inativo.visible = false
 
-	_img_certa_ativa = container_ativo.get_child(0) as TextureRect
-	_img_errada_ativa = container_ativo.get_child(1) as TextureRect
-	
+	_img_certa_ativa = container_ativo.get_node_or_null("ImagemErrada") as TextureRect
+	_img_errada_ativa = container_ativo.get_node_or_null("ImagemCerta") as TextureRect
+	if _img_certa_ativa == null or _img_errada_ativa == null:
+		# Fallback para a ordem original: certa primeiro, errada depois.
+		_img_certa_ativa = container_ativo.get_child(0) as TextureRect
+		_img_errada_ativa = container_ativo.get_child(1) as TextureRect
+	# A ordem da cena é mantida em execução: certa à esquerda, errada à direita.
+	# Os marcadores são filhos de _img_errada_ativa e acompanham essa imagem.
+
 	_img_certa_ativa.texture = dados_fase["original"]
 	_img_errada_ativa.texture = dados_fase["errada"]
 		
@@ -901,16 +899,6 @@ func _posicionar_titulos_imagens() -> void:
 				maxf(topo_seguro, centro_y + 5.0)
 			)
 
-	if is_instance_valid(_barra_progresso):
-		var largura_barra: float = minf(320.0, limite_direito - _margens_seguras.x - PADDING_BORDA * 2.0)
-		_barra_progresso.anchor_left = 0.5
-		_barra_progresso.anchor_right = 0.5
-		_barra_progresso.anchor_top = 0.0
-		_barra_progresso.anchor_bottom = 0.0
-		_barra_progresso.offset_left = -largura_barra * 0.5
-		_barra_progresso.offset_right = largura_barra * 0.5
-		_barra_progresso.offset_top = topo_seguro + 78.0
-		_barra_progresso.offset_bottom = topo_seguro + 100.0
 func _limpar_elementos() -> void:
 	_circulo_arrastando = null
 	_indice_toque_circulo = -1
@@ -1000,6 +988,12 @@ func _obter_retangulo_real_desenho(tex_rect: TextureRect) -> Rect2:
 	var offset: Vector2 = (rect_box.size - tam_real) * 0.5
 	return Rect2(rect_box.position + offset, tam_real)
 
+func _dica_empilhada(largura_tela: float) -> bool:
+	# Largura necessária para DICA + ENVIAR lado a lado; abaixo disso a DICA sobe.
+	var necessaria: float = LARGURA_ENVIAR + LARGURA_DICA + 12.0 + PADDING_BORDA * 2.0
+	return largura_tela < necessaria
+
+
 func _calcular_bandeja(tamanho: Vector2) -> Rect2:
 	var diametro: float = _raio_efetivo * 2.0
 	var passo_h: float = _passo_horizontal_bandeja()
@@ -1021,11 +1015,13 @@ func _calcular_bandeja(tamanho: Vector2) -> Rect2:
 
 
 func _passo_horizontal_bandeja() -> float:
-	return maxf(_raio_efetivo * 2.0 + 8.0, 64.0)
+	var minimo: float = 34.0 if _dica_empilhada(get_viewport_rect().size.x) else 64.0
+	return maxf(_raio_efetivo * 2.0 + 8.0, minimo)
 
 
 func _passo_vertical_bandeja() -> float:
-	return maxf(_raio_efetivo * 2.0 + 4.0, espacamento_vertical_em_pe)
+	var minimo: float = 30.0 if _dica_empilhada(get_viewport_rect().size.x) else espacamento_vertical_em_pe
+	return maxf(_raio_efetivo * 2.0 + 4.0, minimo)
 
 
 func _quantos_por_linha(bandeja: Rect2) -> int:
@@ -1449,28 +1445,27 @@ func _reposicionar_ui_dinamica() -> void:
 	var direita: float = tela.x - _margens_seguras.z - PADDING_BORDA
 	var centro_x: float = (esquerda + direita) * 0.5
 
+	var compacto: bool = _dica_empilhada(tela.x)
+	# Em tela estreita os botoes encolhem e ficam na mesma linha, sem empilhar:
+	# isso devolve toda a altura da bandeja para os circulos.
+	var largura_enviar: float = 190.0 if compacto else LARGURA_ENVIAR
+	var largura_dica: float = 108.0 if compacto else LARGURA_DICA
+	var altura_enviar: float = 60.0 if compacto else 64.0
+	var altura_dica: float = 52.0 if compacto else ALTURA_DICA
+
 	if is_instance_valid(_botao_enviar):
-		var tamanho_botao: Vector2 = _botao_enviar.size
-		if tamanho_botao.x <= 0.0:
-			tamanho_botao = _botao_enviar.get_combined_minimum_size()
+		_botao_enviar.custom_minimum_size = Vector2(largura_enviar, altura_enviar)
+		var tamanho_botao: Vector2 = Vector2(largura_enviar, altura_enviar)
 		_botao_enviar.position = Vector2(
-			clampf(centro_x - tamanho_botao.x * 0.5, esquerda, maxf(esquerda, direita - tamanho_botao.x)),
+			clampf(direita - tamanho_botao.x, esquerda, maxf(esquerda, direita - tamanho_botao.x)),
 			fundo - tamanho_botao.y
 		)
 
 	if is_instance_valid(_btn_dica):
-		var tamanho_dica: Vector2 = _btn_dica.size
-		if tamanho_dica.x <= 0.0:
-			tamanho_dica = Vector2(150, 56)
-		var tamanho_botao: Vector2 = _botao_enviar.size
-		if tamanho_botao.x <= 0.0:
-			tamanho_botao = Vector2(300, 64)
-		var x_dica: float = centro_x - tamanho_botao.x * 0.5 - tamanho_dica.x - 12.0
-		var y_dica: float = fundo - tamanho_dica.y - (tamanho_botao.y - tamanho_dica.y) * 0.5
-		if x_dica < esquerda:
-			# Tela estreita: a dica sobe para nao empurrar o botao para fora.
-			x_dica = esquerda
-			y_dica = fundo - tamanho_botao.y - tamanho_dica.y - 8.0
+		_btn_dica.custom_minimum_size = Vector2(largura_dica, altura_dica)
+		var tamanho_dica: Vector2 = Vector2(largura_dica, altura_dica)
+		var x_dica: float = esquerda
+		var y_dica: float = fundo - tamanho_dica.y - (altura_enviar - altura_dica) * 0.5
 		_btn_dica.position = Vector2(x_dica, y_dica)
 
 	if is_instance_valid(_painel_resultado) and _painel_resultado.visible:
@@ -1563,10 +1558,6 @@ func _atualizar_hud() -> void:
 		var min_rest: int = int(seg_totais / 60.0)
 		var seg_rest: int = seg_totais % 60
 		label_tempo.text = "Tempo\n%02d:%02d" % [min_rest, seg_rest]
-	if _barra_progresso != null:
-		_barra_progresso.max_value = maxf(1.0, float(_pontos_gabarito.size()))
-		_barra_progresso.value = float(_circulos_colocados.size())
-
 func _tocar_som(audio: AudioStream) -> void:
 	if audio != null and _player_som != null:
 		_player_som.stream = audio

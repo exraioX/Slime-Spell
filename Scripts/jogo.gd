@@ -134,13 +134,15 @@ func _salvar_posicao_atual() -> void:
 	if jogador is Node2D:
 		_posicoes_salvas[cena.scene_file_path] = (jogador as Node2D).global_position
 
-	# Salva também a posição da July, quando ela existir na cena
+	# Salva também a posição da July, quando ela existir na cena.
+	# A propriedade só existe no script da July de verdade; o Sprite2D
+	# decorativo chamado "july" do menu não tem esse script.
 	var july := _obter_july()
 	if july is Node2D:
-		_posicoes_salvas[cena.scene_file_path + "::july"] = (july as Node2D).global_position
-		# Salva se a July está travada aguardando o primeiro movimento do jogador
-		if july.has_method("_aguardando_primeiro_movimento") or july.has("_aguardando_primeiro_movimento"):
-			_posicoes_salvas[cena.scene_file_path + "::july_espera"] = bool(july.get("_aguardando_primeiro_movimento"))
+		var espera_july: Variant = july.get("_aguardando_primeiro_movimento")
+		if espera_july != null:
+			_posicoes_salvas[cena.scene_file_path + "::july"] = (july as Node2D).global_position
+			_posicoes_salvas[cena.scene_file_path + "::july_espera"] = bool(espera_july)
 
 
 func _restaurar_posicao_da_cena() -> void:

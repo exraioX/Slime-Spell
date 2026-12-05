@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://_diag_dica.gd" id="1"]
+
+[node name="DiagDica" type="Node"]
+script = ExtResource("1")

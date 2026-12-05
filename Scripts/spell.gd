@@ -37,12 +37,17 @@ var _lixo_count: int = 0
 
 @export var camera_smoothing_speed: float = 8.0
 
-#Cutscene
+# Cutscene
 @export var em_cutscene: bool = false
+
+# --- Passos (absorvido de player_audio.gd) ---
+@export var intervalo_passo_andar: float = 0.35
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var sombra: AnimatedSprite2D = $Sombra
 @onready var camera: Camera2D = $Camera2D
+@onready var som_passo: AudioStreamPlayer2D = $SomPasso
+@onready var timer_passo: Timer = $TimerPasso
 
 
 var _sombra_cenario: SombraCenario = null
@@ -62,9 +67,14 @@ var item_do_pick: Node = null
 var fazendo_pick: bool = false
 var item_ja_coletado: bool = false
 
+# Passos
+var player: CharacterBody2D
+var estava_no_ar: bool = false
+
 
 func _ready() -> void:
 	add_to_group("jogador")
+	player = self  # este CharacterBody2D é o jogador
 	if not sprite.animation_finished.is_connected(_on_animation_finished):
 		sprite.animation_finished.connect(_on_animation_finished)
 
@@ -80,11 +90,60 @@ func _ready() -> void:
 		sombra_banda
 	)
 
+	# --- Passos (absorvido de player_audio.gd) ---
+	timer_passo.timeout.connect(_on_timer_passo_timeout)
 
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = camera_smoothing_speed
 	# Garante que a camera fique centralizada no eixo X do proprio personagem
 	camera.position = Vector2.ZERO
+
+
+# ============================================================
+# PASSOS (absorvido de player_audio.gd)
+# ============================================================
+func _process(delta: float) -> void:
+	if not player:
+		return
+
+	var direction = Input.get_axis("ui_left", "ui_right")
+	# "correr" é opcional: só é usado se a ação existir no Input Map.
+	var is_running = InputMap.has_action("correr") and Input.is_action_pressed("correr") and player.is_on_floor()
+	
+	if player.is_on_floor():
+		if estava_no_ar:
+			estava_no_ar = false
+			if direction != 0:
+				tocar_som_passo()
+				timer_passo.start()
+	else:
+		estava_no_ar = true
+
+	if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("ui_up"):
+		if player.is_on_floor() or estava_no_ar:
+			timer_passo.stop()
+			som_passo.stop()
+
+	gerenciar_loop_passos(direction, is_running)
+
+func gerenciar_loop_passos(direction: float, _is_running: bool) -> void:
+	if direction != 0 and player.is_on_floor():
+		var intervalo_atual = intervalo_passo_andar
+		
+		if timer_passo.is_stopped() or timer_passo.wait_time != intervalo_atual:
+			timer_passo.wait_time = intervalo_atual
+			if timer_passo.is_stopped():
+				tocar_som_passo()
+			timer_passo.start()
+	else:
+		timer_passo.stop()
+
+func tocar_som_passo() -> void:
+	som_passo.pitch_scale = randf_range(0.9, 1.1)
+	som_passo.play()
+
+func _on_timer_passo_timeout() -> void:
+	tocar_som_passo()
 
 
 func _physics_process(delta: float) -> void:
